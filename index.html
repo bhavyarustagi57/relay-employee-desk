@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Relay • Employee desk</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f6f0;
+      color: #172f2a;
+      font:
+        16px/1.5 Arial,
+        sans-serif;
+    }
+    header,
+    main {
+      max-width: 980px;
+      margin: auto;
+      padding: 0 24px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-block: 24px;
+      border-bottom: 1px solid #d5dcd4;
+    }
+    b {
+      font-size: 24px;
+      letter-spacing: -1px;
+    }
+    header span {
+      margin-left: auto;
+    }
+    small,
+    span,
+    #status {
+      color: #546960;
+      font-size: 14px;
+    }
+    i {
+      border-radius: 12px;
+      background: #145544;
+      color: #ceff86;
+      width: 38px;
+      text-align: center;
+      font: bold 30px/38px Arial;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 244px;
+      gap: 32px;
+      margin-top: 44px;
+    }
+    h1 {
+      font: normal 44px/1.1 Georgia;
+      margin: 8px 0 25px;
+      letter-spacing: -1.6px;
+    }
+    strong {
+      font: bold 11px Arial;
+      letter-spacing: 1.6px;
+      color: #37725c;
+    }
+    article,
+    form {
+      padding: 18px;
+      border-radius: 18px;
+      background: white;
+      border: 1px solid #d5dcd4;
+    }
+    textarea {
+      width: 100%;
+      border: none;
+      resize: none;
+      background: none;
+      font: 18px/1.5 Arial;
+      color: inherit;
+    }
+    button {
+      font: 600 15px Arial;
+      cursor: pointer;
+      padding: 12px 16px;
+      background: #e5eee7;
+      color: #194638;
+      border: none;
+      border-radius: 24px;
+    }
+    button:hover {
+      background: #cfebd7;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    #send {
+      float: right;
+      background: #154f3f;
+      color: white;
+    }
+    #status {
+      margin: 10px 3px 16px;
+      min-height: 22px;
+    }
+    article {
+      background: #143f35;
+      color: white;
+      border: 0;
+      padding: 25px;
+      line-height: 1.5;
+      font-size: 19px;
+    }
+    article strong {
+      color: #ceff86;
+    }
+    article small {
+      color: #ccdfd5;
+    }
+    article p {
+      margin: 12px 0;
+    }
+    aside {
+      padding-top: 8px;
+    }
+    aside button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: none;
+      border-radius: 0;
+      border-bottom: 1px solid #d5dcd4;
+      padding: 17px 0;
+      font-weight: 400;
+    }
+    aside button:after {
+      content: "+";
+      float: right;
+    }
+    aside div {
+      margin-top: 30px;
+      background: #e6eadf;
+      padding: 17px;
+      border-radius: 16px;
+      font-size: 14px;
+    }
+    audio {
+      display: block;
+      height: 33px;
+      margin-top: 15px;
+      width: 100%;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 710px) {
+      main {
+        display: block;
+        margin-top: 20px;
+      }
+      aside {
+        margin-top: 20px;
+      }
+      h1 {
+        font-size: 35px;
+      }
+      header small {
+        display: none;
+      }
+    }
+  </style>
+  <header>
+    <i>R</i><b>Relay</b><small>Employee desk</small
+    ><span>● &nbsp; Demo account · E102</span>
+  </header>
+  <main>
+    <section>
+      <strong>PEOPLE &amp; TECHNOLOGY</strong>
+      <h1>How can we help?</h1>
+      <form>
+        <textarea
+          maxlength="400"
+          rows="2"
+          aria-label="Question"
+          required
+          placeholder="Ask about time off, access or equipment…"
+          id="q"
+        ></textarea>
+        <button type="button" id="mic">🎙 Speak</button
+        ><button id="send">Ask Relay &nbsp; →</button>
+      </form>
+      <div role="status" id="status">
+        Voice transcripts are editable before sending.
+      </div>
+      <article hidden aria-live="polite">
+        <strong id="label"></strong>
+        <p></p>
+        <small id="src"></small><audio controls hidden></audio>
+      </article>
+    </section>
+    <aside>
+      <strong>QUICK QUESTIONS</strong>
+      <button data-q="How many days of annual leave do we get?">
+        Annual leave policy
+      </button>
+      <button data-q="How many leave days does E102 have left?">
+        My leave balance
+      </button>
+      <button data-q="I lost my laptop">Lost laptop</button>
+      <button data-q="Create a ticket for VPN">Open a VPN ticket</button>
+      <div>
+        <strong>ABOUT THIS DESK</strong>
+        <p>
+          Policy answers cite the handbook. Leave balances come from a private
+          employee view.
+        </p>
+        Fictional data only. Tickets stay in this demo.
+      </div>
+    </aside>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      q = $("#q"),
+      mic = $("#mic"),
+      statusLine = $("#status"),
+      card = $("article"),
+      audio = $("audio");
+    let voice = false,
+      ctx,
+      stream,
+      timer,
+      processor,
+      parts;
+    function busy(v) {
+      document
+        .querySelectorAll("button,textarea")
+        .forEach((el) => (el.disabled = v));
+    }
+    function clearAnswer() {
+      card.hidden = true;
+      audio.pause();
+      audio.hidden = true;
+    }
+    q.oninput = clearAnswer;
+    document.querySelectorAll("aside button").forEach(
+      (b) =>
+        (b.onclick = () => {
+          clearAnswer();
+          voice = false;
+          q.value = b.dataset.q;
+          q.focus();
+          statusLine.textContent = "Ready to send.";
+        }),
+    );
+    q.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        $("form").requestSubmit();
+      }
+    };
+    $("form").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!q.value.trim() || stream) return;
+      clearAnswer();
+      busy(true);
+      statusLine.textContent = "Checking your request…";
+      try {
+        let r = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: q.value, speak: voice }),
+        });
+        if (!r.ok) throw Error();
+        let a = await r.json();
+        $("#label").textContent = {
+          policy: "POLICY SEARCH",
+          stop: "GUARDRAIL",
+          ticket: "IT SERVICE",
+          balance: "EMPLOYEE RECORD",
+        }[a.route];
+        $("article p").textContent = a.answer;
+        $("#src").textContent = a.source;
+        card.hidden = false;
+        statusLine.textContent = voice
+          ? "Voice request · Checked by Relay"
+          : "Text request · Checked by Relay";
+        if (a.audio) {
+          audio.src = "data:audio/wav;base64," + a.audio;
+          audio.hidden = false;
+          audio
+            .play()
+            .catch(
+              () => (statusLine.textContent = "Press play to hear the answer."),
+            );
+        } else if (voice)
+          statusLine.textContent = "Audio unavailable. Your answer is below.";
+        voice = false;
+      } catch {
+        statusLine.textContent = "Could not reach the desk. Please retry.";
+      } finally {
+        busy(false);
+      }
+    };
+    mic.onclick = async () => {
+      if (stream) {
+        await finish();
+        return;
+      }
+      clearAnswer();
+      busy(true);
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+          },
+        });
+        ctx = new AudioContext({ sampleRate: 16000 });
+        await ctx.resume();
+        let src = ctx.createMediaStreamSource(stream);
+        processor = ctx.createScriptProcessor(2048, 1, 1);
+        parts = [];
+        processor.onaudioprocess = (e) =>
+          parts.push(Float32Array.from(e.inputBuffer.getChannelData(0)));
+        src.connect(processor);
+        processor.connect(ctx.destination);
+        mic.disabled = false;
+        mic.textContent = "■ Stop";
+        statusLine.textContent = "Listening… 15 seconds maximum.";
+        timer = setTimeout(finish, 15000);
+      } catch {
+        stream?.getTracks().forEach((t) => t.stop());
+        stream = null;
+        busy(false);
+        statusLine.textContent =
+          "Allow microphone access on localhost or HTTPS.";
+      }
+    };
+    async function finish() {
+      if (!stream) return;
+      clearTimeout(timer);
+      mic.disabled = true;
+      processor.disconnect();
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+      await ctx.close();
+      mic.textContent = "🎙 Speak";
+      statusLine.textContent = "Transcribing…";
+      try {
+        let samples = Int16Array.from(
+          parts.flatMap((x) => Array.from(x)),
+          (v) => Math.min(1, Math.max(-1, v)) * 32767,
+        );
+        let r = await fetch("/listen", { method: "POST", body: samples });
+        if (!r.ok) throw Error();
+        q.value = (await r.json()).text;
+        if (!q.value) throw Error();
+        voice = true;
+        statusLine.textContent =
+          "Review the transcript, then ask Relay to hear the answer.";
+      } catch {
+        voice = false;
+        statusLine.textContent =
+          "Could not hear that. Speak again or type your question.";
+      } finally {
+        busy(false);
+      }
+    }
+  </script>
+</html>
