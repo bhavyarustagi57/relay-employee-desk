@@ -71,7 +71,7 @@ def guard(s):
     if re.search(r"\b(?:leave|vacation|pto)\b", q) and re.search(
         r"\b(?:balance|left|remaining|unused days do|still have|days do i have)\b", q
     ):
-        if re.search(r"sick|parental|maternity|paternity|unpaid", q):
+        if re.search(r"sick|parental|maternity|paternity|unpaid|bereavement|sabbatical", q):
             return reject(UNKNOWN)
         if not ids and not re.search(r"\b(?:my|i|me)\b", q):
             return reject(DENY)
